@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>MARKS – Study Dashboard</title>
+  <meta name="theme-color" content="#0b6e99"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    /* Typing indicator */
+    .typing-dot {
+      display: inline-block;
+      width: 7px; height: 7px;
+      background: var(--muted);
+      border-radius: 50%;
+      margin: 0 2px;
+      animation: blink 1.2s infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: .2s; }
+    .typing-dot:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink {
+      0%,80%,100% { opacity: .2; transform: scale(.8); }
+      40%         { opacity: 1;  transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header>
+  <span id="greet">Hey, Aspirant!</span>
+  <button onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+</header>
+
+<!-- ═══════════ HOME ═══════════ -->
+<div id="homeContent" class="container">
+
+  <div class="home-hero">
+    <p class="hero-eyebrow"><i class="fas fa-bolt"></i> &nbsp;Your drop year starts NOW</p>
+    <h1 class="hero-headline">Study.<br><span>Score.</span> Repeat.</h1>
+    <p class="hero-sub">JEE · NEET · Boards — one dashboard for everything.</p>
+  </div>
+
+  <div class="quote-strip">
+    <span class="quote-strip-icon"><i class="fas fa-quote-left"></i></span>
+    <p id="quoteText">"Discipline is choosing between what you want now and what you want most." <strong>— Unknown</strong></p>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-tile streak">
+      <span class="stat-icon"><i class="fas fa-fire"></i></span>
+      <span class="stat-value" id="streak">0</span>
+      <span class="stat-label">Day Streak</span>
+      <button class="btn primary" onclick="incStreak()">Mark Today</button>
+    </div>
+    <div class="stat-tile dpp">
+      <span class="stat-icon"><i class="fas fa-check-circle"></i></span>
+      <span class="stat-value" id="dpp">0</span>
+      <span class="stat-label">DPPs Today</span>
+      <button class="btn primary" onclick="solveDPP()">Solve DPP</button>
+    </div>
+  </div>
+
+  <div class="quick-row">
+    <div class="quick-pill" onclick="switchTab('practice')"><i class="fas fa-pen-nib"></i> Quick Quiz</div>
+    <div class="quick-pill" onclick="switchTab('chat')"><i class="fas fa-comment-dots"></i> Ask AI</div>
+    <div class="quick-pill" onclick="switchTab('audiobook')"><i class="fas fa-headphones"></i> Audiobook</div>
+    <div class="quick-pill" onclick="switchTab('profile')"><i class="fas fa-chart-bar"></i> My History</div>
+  </div>
+
+  <div class="pyq-card">
+    <div class="pyq-card-left">
+      <h3>Chapter-wise PYQ Bank</h3>
+      <p>Practice past year questions by chapter</p>
+    </div>
+    <button class="btn primary" onclick="goQuiz()">VIEW ALL</button>
+  </div>
+
+  <div class="promo-card">
+    <h3>Don't waste your <em>drop year.</em></h3>
+    <p>Join the exclusive live session — fix your prep, build consistency, and bounce back stronger.</p>
+    <div class="promo-price-row">
+      <span class="promo-original">₹ 3,000</span>
+      <span class="promo-price">₹ 1,499</span>
+      <span class="promo-badge">50% OFF</span>
+    </div>
+    <button class="btn primary" style="width:100%">GET PREMIUM</button>
+  </div>
+
+  <p class="section-label"><i class="fas fa-book-open"></i> &nbsp;Subjects &amp; Chapters</p>
+  <div id="subjects"></div>
+
+</div>
+
+<!-- ═══════════ PRACTICE ═══════════ -->
+<div id="practiceContent" class="container" style="display:none">
+  <h2>Generate Quiz</h2>
+  <label for="subjectSelect">Subject</label>
+  <select id="subjectSelect">
+    <option value="Physics">Physics</option>
+    <option value="Chemistry">Chemistry</option>
+    <option value="Maths">Maths</option>
+    <option value="Biology">Biology</option>
+  </select>
+  <label for="chapterSelect">Chapter</label>
+  <select id="chapterSelect"></select>
+  <label for="numQuestions">Number of Questions (1–20)</label>
+  <input type="number" id="numQuestions" min="1" max="20" value="5">
+  <label for="quizTime">Quiz Time (minutes)</label>
+  <input type="number" id="quizTime" min="1" max="60" value="10">
+  <div class="btn-row">
+    <button id="generateQuizBtn" class="btn primary">Generate Quiz</button>
+  </div>
+  <div id="timer" style="display:none"></div>
+  <div class="progress quiz-progress hidden"><div id="quizProgress" style="width:0%"></div></div>
+  <div id="quizContainer"></div>
+</div>
+
+<!-- ═══════════ AUDIOBOOK ═══════════ -->
+<div id="audiobookContent" class="container" style="display:none">
+  <h2>Generate Audiobook</h2>
+  <label for="file">Upload PDF or EPUB</label>
+  <input type="file" id="file" accept=".pdf,.epub">
+  <label for="voice_sample">Voice Sample (WAV, optional)</label>
+  <input type="file" id="voice_sample" accept=".wav">
+  <label for="language">Language</label>
+  <select id="language">
+    <option value="en-US">English</option>
+    <option value="hi-IN">Hindi (हिन्दी)</option>
+    <option value="es-ES">Spanish</option>
+    <option value="fr-FR">French</option>
+    <option value="de-DE">German</option>
+    <option value="it-IT">Italian</option>
+  </select>
+  <div class="btn-row">
+    <button id="generateAudiobookBtn" class="btn primary">Generate Audiobook</button>
+  </div>
+  <div class="btn-row">
+    <button id="playAudiobookBtn"  class="btn play-btn  hidden">▶ Play</button>
+    <button id="pauseAudiobookBtn" class="btn pause-btn hidden">⏸ Pause</button>
+  </div>
+  <div id="spinner" class="hidden"><div class="spinner"></div></div>
+  <p id="audiobookStatus"></p>
+</div>
+
+<!-- ═══════════ CHAT ═══════════ -->
+<div id="chatContent" class="container" style="display:none">
+  <div class="card" id="chatSection">
+    <h2>Chat with AI</h2>
+    <label for="chatInput">Ask a Question</label>
+    <input type="text" id="chatInput" placeholder="e.g. Explain Newton's laws…">
+    <div class="btn-row">
+      <button class="btn primary"   onclick="handleChatInput()">Send</button>
+      <button class="btn secondary" onclick="clearChatHistory()">Clear Chat</button>
+    </div>
+    <div id="chatContainer"></div>
+    <p id="chatStatus"></p>
+  </div>
+</div>
+
+<!-- ═══════════ PROFILE ═══════════ -->
+<div id="profileContent" class="container" style="display:none">
+  <header>Let's complete your profile (1/3)</header>
+  <div class="progress"><div id="prog" style="width:33.3%"></div></div>
+  <div id="stepContent">
+    <div id="nameStep">
+      <label>Your Name</label>
+      <input id="name" placeholder="e.g. Komal Sayal"/>
+    </div>
+    <div id="classStep" style="display:none">
+      <p style="color:var(--muted);font-size:.9rem;margin-bottom:8px">You are in:</p>
+      <div class="tile profile-tile" data-cls="11">Class 11</div>
+      <div class="tile profile-tile" data-cls="12">Class 12</div>
+      <div class="tile profile-tile" data-cls="drop1">1st Time Dropper</div>
+      <div class="tile profile-tile" data-cls="drop2">2nd Time Dropper</div>
+    </div>
+    <div id="yearStep" style="display:none">
+      <label>Year of Exam</label>
+      <select id="yearSel">
+        <option>2025</option>
+        <option selected>2026</option>
+        <option>2027</option>
+      </select>
+    </div>
+    <div id="profileSummary" style="display:none">
+      <div class="card" style="text-align:center;padding:24px">
+        <p style="font-size:2rem;margin-bottom:8px">🎓</p>
+        <p style="font-family:var(--font-display);font-size:1.4rem;color:var(--text);display:block" id="summaryName"></p>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:4px;display:block" id="summaryClass"></p>
+        <p style="color:var(--muted);font-size:.85rem;display:block" id="summaryYear"></p>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn secondary" id="prevBtn" onclick="prevStep()">Previous</button>
+      <button class="btn primary"   id="nextBtn" onclick="nextStep()">Next</button>
+    </div>
+  </div>
+  <div id="quizHistory"></div>
+</div>
+
+<!-- ═══════════ TAB BAR ═══════════ -->
+<div class="tab-bar">
+  <div class="tab active" data-tab="home">    <span><i class="fas fa-home"></i></span><br>Home</div>
+  <div class="tab"        data-tab="practice"><span><i class="fas fa-book"></i></span><br>Practice</div>
+  <div class="tab"        data-tab="audiobook"><span><i class="fas fa-headphones"></i></span><br>Audiobook</div>
+  <div class="tab"        data-tab="chat">    <span><i class="fas fa-comment"></i></span><br>Chat</div>
+  <div class="tab"        data-tab="profile"> <span><i class="fas fa-user"></i></span><br>Profile</div>
+</div>
+
+<script src="java.js"></script>
+</body>
+</html>
